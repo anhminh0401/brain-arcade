@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Brain.exe — Siêu Trí Tuệ & Mini-Game Arcade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --bg-deep: #070d19;
+        --bg-panel: #0f172a;
+        --border-subtle: #1e293b;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        min-height: 100%;
+        background: var(--bg-deep);
+        color: var(--text-main);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        -webkit-tap-highlight-color: transparent;
+        overflow-x: hidden;
+      }
+
+      button, input, select, textarea {
+        font-family: inherit;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @keyframes brainFloatUp {
+        0% {
+          opacity: 0;
+          transform: translateY(6px) scale(0.9);
+        }
+        20% {
+          opacity: 1;
+          transform: translateY(-2px) scale(1.06);
+        }
+        80% {
+          opacity: 1;
+          transform: translateY(-10px) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-16px) scale(0.96);
+        }
+      }
+
+      .arcade-shell {
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(circle at 20% 0%, rgba(14, 165, 233, 0.14), transparent 42%),
+          radial-gradient(circle at 85% 15%, rgba(124, 58, 237, 0.12), transparent 45%),
+          var(--bg-deep);
+      }
+
+      /* ===== MOBILE & TABLET COMPACT TOP BAR (< 900px) ===== */
+      .arcade-topbar {
+        height: 48px;
+        background: rgba(11, 18, 34, 0.96);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+      }
+
+      .arcade-topbar-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 1px solid #283a5a;
+        background: #13203a;
+        color: #f8fafc;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .arcade-topbar-btn:hover {
+        border-color: #38bdf8;
+        background: #1a2c4f;
+      }
+
+      .arcade-topbar-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #f8fafc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* Desktop Left Sidebar (hidden on < 900px) */
+      .arcade-sidebar {
+        display: none;
+      }
+
+      /* ===== GAME MENU HUB GRID ===== */
+      .menu-hub {
+        width: 100%;
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 16px 12px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .menu-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 13px 12px;
+        border-radius: 18px;
+        border: 1.5px solid #1f3050;
+        background: linear-gradient(160deg, #111d36 0%, #0b1325 100%);
+        color: #f8fafc;
+        text-align: left;
+        cursor: pointer;
+        overflow: hidden;
+        transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+      }
+      .menu-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--card-accent, #38bdf8);
+        background: linear-gradient(160deg, #162647 0%, #0e172e 100%);
+      }
+
+      .menu-card-accent {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--card-accent, #38bdf8);
+      }
+
+      /* Quick Switcher Drawer (Mobile / Tablet) */
+      .arcade-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.72);
+        z-index: 60;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 56px 12px 16px;
+      }
+
+      .arcade-drawer-panel {
+        width: 100%;
+        max-width: 440px;
+        background: #0d162a;
+        border: 1px solid #26395c;
+        border-radius: 20px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: calc(100vh - 76px);
+        overflow-y: auto;
+      }
+
+      /* ===== STAGE AREA ===== */
+      .arcade-stage {
+        flex: 1;
+        width: 100%;
+        padding: 8px 8px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+      }
+
+      .arcade-stage-inner {
+        width: 100%;
+        max-width: 1100px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* Memory Corridor Mobile: Compact 1-screen vertical stack */
+      .mc-shell {
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        background: #0b1222;
+        border-radius: 20px;
+        padding: 10px;
+        border: 1px solid #1e2d4a;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .mc-main-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .mc-viewport-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9.8;
+      }
+
+      .mc-control-col {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .mc-settings-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding: 6px 8px;
+        border-radius: 12px;
+        background: #111c33;
+        border: 1px solid #1e2f50;
+      }
+
+      .mc-pill-btn {
+        min-height: 32px;
+        padding: 4px 9px;
+        border-radius: 9px;
+        font-weight: 700;
+        font-size: 11.5px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      /* ===== TABLET PORTRAIT (640px – 899px) ===== */
+      @media (min-width: 640px) {
+        .menu-hub {
+          padding: 24px 20px 36px;
+        }
+        .menu-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+        .menu-card {
+          padding: 16px 15px;
+        }
+        .arcade-stage {
+          padding: 14px 18px 24px;
+        }
+        .mc-shell {
+          max-width: 680px;
+          padding: 16px;
+          gap: 12px;
+          border-radius: 24px;
+        }
+      }
+
+      /* ===== DESKTOP / LANDSCAPE TABLET (>= 900px) ===== */
+      @media (min-width: 900px) {
+        .arcade-shell {
+          flex-direction: row;
+          align-items: stretch;
+        }
+
+        .arcade-topbar {
+          display: none;
+        }
+
+        .arcade-sidebar {
+          display: flex;
+          flex-direction: column;
+          width: 266px;
+          flex-shrink: 0;
+          height: 100vh;
+          position: sticky;
+          top: 0;
+          background: rgba(11, 18, 34, 0.96);
+          border-right: 1px solid var(--border-subtle);
+          padding: 16px 12px;
+          gap: 10px;
+          overflow-y: auto;
+        }
+
+        .arcade-nav-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .arcade-nav-btn {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 3px;
+          padding: 9px 11px;
+          border-radius: 13px;
+          border: 1.5px solid #24334d;
+          background: #111c33;
+          color: #cbd5e1;
+          cursor: pointer;
+          text-align: left;
+          min-width: 0;
+          outline: none;
+          transition: background-color 140ms ease, border-color 140ms ease;
+        }
+        .arcade-nav-btn:hover {
+          border-color: #38bdf8;
+          background: #162542;
+        }
+        .arcade-nav-btn.active {
+          color: #ffffff;
+          border-color: var(--btn-accent, #0ea5e9);
+          background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(15, 23, 42, 0.96));
+        }
+
+        .arcade-nav-header {
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+        }
+
+        .arcade-nav-title {
+          font-weight: 700;
+          font-size: 13px;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          min-width: 0;
+        }
+
+        .arcade-nav-badge {
+          padding: 2px 6px;
+          border-radius: 999px;
+          font-size: 9.5px;
+          font-weight: 800;
+          letter-spacing: 0.03em;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+
+        .arcade-nav-sub {
+          font-size: 11px;
+          line-height: 1.3;
+          color: #94a3b8;
+          font-weight: 500;
+        }
+
+        .arcade-stage {
+          padding: 16px 18px 20px;
+          justify-content: center;
+        }
+
+        .mc-shell {
+          max-width: 980px;
+          padding: 14px 16px;
+          gap: 10px;
+          border-radius: 24px;
+        }
+
+        .mc-main-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1.24fr) 292px;
+          gap: 14px;
+          align-items: stretch;
+        }
+
+        .mc-viewport-wrap {
+          aspect-ratio: 16 / 10.6;
+        }
+      }
+
+      /* ===== FULL PC DESKTOP (>= 1200px) ===== */
+      @media (min-width: 1200px) {
+        .arcade-sidebar {
+          width: 288px;
+          padding: 18px 14px;
+        }
+        .arcade-nav-title {
+          font-size: 13.5px;
+        }
+        .arcade-stage {
+          padding: 20px 28px 24px;
+        }
+        .mc-shell {
+          max-width: 1060px;
+          padding: 18px 20px;
+          gap: 14px;
+          border-radius: 26px;
+        }
+        .mc-main-grid {
+          grid-template-columns: minmax(0, 1.44fr) 368px;
+          gap: 18px;
+        }
+        .mc-viewport-wrap {
+          aspect-ratio: 16 / 10.4;
+        }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/play-CH81fi79.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
